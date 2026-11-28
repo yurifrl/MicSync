@@ -41,8 +41,9 @@ xcodegen generate
 xcodebuild build -project MicSync.xcodeproj -scheme MicSync -configuration Release
 ```
 
-The Chrome extension has its own tasks: `task ext:check` validates it, `task ext:crx`
-packs it into `build/extension/` (see `micsync-chrome-extension/README.md`).
+The Chrome extension has its own tasks: `task ext:check` validates it, `task ext:zip`
+builds the ZIP the Chrome Web Store accepts, and `task ext:crx` a signed CRX for
+policy installs (see `micsync-chrome-extension/README.md`).
 
 ## Release
 

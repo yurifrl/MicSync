@@ -59,23 +59,27 @@ the isolated world.
 2. Start MicSync (it serves `ws://127.0.0.1:8895/ws`); the popup turns green
    when connected.
 
-## Package a CRX
+## Package
 
 ```sh
-task ext:crx          # from the repo root
+task ext:zip          # ZIP for the Chrome Web Store
+task ext:crx          # signed CRX3, for enterprise policy or self-hosted installs
 ```
 
-Packs into `build/extension/` (git-ignored):
+Both pack the same staged copy of runtime files (`ext:check` runs first) into
+`build/extension/`, which is git-ignored:
 
 | File | Role |
 |---|---|
-| `micsync-chrome-extension.crx` | CRX3 bundle, loadable by dragging onto `chrome://extensions` |
+| `micsync-chrome-extension-<version>.zip` | What the Chrome Web Store accepts — upload this as a new item |
+| `micsync-chrome-extension.crx` | CRX3 bundle for policy / self-hosted distribution; the Web Store rejects it |
 | `micsync-chrome-extension.pem` | Private key that fixes the extension ID — keep it, never commit it |
 
-The first run mints the key; later runs reuse it, so the ID stays
+The ZIP has `manifest.json` at its root, which the store requires. The first
+`ext:crx` mints the key; later runs reuse it, so the CRX ID stays
 `cbpadnoidehdkdiceofjcnbmknimcpnf`. Delete the key and the next pack mints a new
 identity, which Chrome treats as a different extension. `task ext:check` validates
-the manifest and script syntax without packing.
+the manifest and script syntax without packing anything.
 
 ## Notes
 

@@ -1,11 +1,15 @@
 version: '3'
 
-# Repo task runner. It packages the bundled Chrome extension; the macOS app
-# still builds with xcodebuild (see README ▸ Build).
+# Repo task runner for the bundled Chrome extension; the macOS app still
+# builds with xcodebuild (see README ▸ Build).
 #
-# Extension artifacts land in build/extension/, which is git-ignored. The
-# private key kept there is the extension's identity: every CRX packed with it
-# gets the same extension ID, so back it up before you publish.
+# Publishing takes two different files, so packaging has two tasks:
+#   ext:zip  the Chrome Web Store accepts only a ZIP of the extension folder
+#   ext:crx  a signed CRX3, for enterprise policy or self-hosted installs
+# Both pack the same staged copy of runtime files into build/extension/, which
+# is git-ignored. The private key kept there is the extension's identity: every
+# CRX packed with it gets the same extension ID, so back it up before you
+# publish.
 
 vars:
   EXT_DIR: micsync-chrome-extension
@@ -21,6 +25,7 @@ tasks:
 
   ext:check:
     desc: Validate the extension's manifest and script syntax
+    run: once
     dir: '{{.EXT_DIR}}'
     cmds:
       - node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8'))" && echo "manifest OK"
@@ -29,10 +34,42 @@ tasks:
       - node --check popup/popup.js
       - node --check content/content.js
 
-  ext:crx:
-    desc: Pack a signed extension into build/extension/
+  # Shared by both packaging tasks, which depend on it and read the staged
+  # copy in place: it is scratch state under build/, not something to own.
+  ext:stage:
+    desc: Stage the extension's runtime files (used by ext:zip and ext:crx)
     silent: true
+    run: once
     deps: [ext:check]
+    cmds:
+      - |
+        set -eu
+        stage="{{.OUT_DIR}}/stage/{{.PKG}}"
+        # Runtime files only: local cruft and the dev README never ship, so
+        # editing docs can't change the packaged bytes.
+        rm -rf "{{.OUT_DIR}}/stage"
+        mkdir -p "$stage"
+        rsync -a --exclude '.DS_Store' --exclude 'README.md' "{{.EXT_DIR}}/" "$stage/"
+
+  ext:zip:
+    desc: Package the extension as a ZIP for the Chrome Web Store
+    silent: true
+    deps: [ext:stage]
+    cmds:
+      - |
+        set -eu
+        version=$(node -p "require('./{{.EXT_DIR}}/manifest.json').version")
+        out="$PWD/{{.OUT_DIR}}/{{.PKG}}-$version.zip"
+        # The store rejects .crx and wants manifest.json at the archive root,
+        # so zip from inside the staged folder. -X drops Mac metadata.
+        rm -f "$out"
+        (cd "{{.OUT_DIR}}/stage/{{.PKG}}" && zip -q -r -X "$out" . -x '.DS_Store')
+        echo "zip   {{.OUT_DIR}}/{{.PKG}}-$version.zip ($(wc -c <"$out" | tr -d ' ') bytes)"
+
+  ext:crx:
+    desc: Pack a signed CRX (enterprise policy / self-hosted installs)
+    silent: true
+    deps: [ext:stage]
     cmds:
       - |
         set -eu
@@ -45,12 +82,6 @@ tasks:
           echo "Chrome not found: $chrome (override with CHROME_BIN)" >&2
           exit 1
         fi
-
-        # Pack a clean copy of runtime files only: local cruft and the dev
-        # README never ship, and editing docs can't change the CRX bytes.
-        rm -rf "{{.OUT_DIR}}/stage"
-        mkdir -p "{{.OUT_DIR}}/stage"
-        rsync -a --exclude '.DS_Store' --exclude 'README.md' "{{.EXT_DIR}}/" "$stage/"
 
         # Pack through a throwaway profile: a Chrome that is already running
         # takes the flags and just opens a window instead of packing.
@@ -75,7 +106,6 @@ tasks:
         fi
 
         mv "$stage.crx" "$crx"
-        rm -rf "{{.OUT_DIR}}/stage"
 
         # Chrome derives the extension ID from the public key: sha256 of the DER
         # public key, first 16 bytes, hex nibbles mapped onto a-p.

@@ -1,9 +1,10 @@
 # Changelog
 
-## 2026-11-28 Chrome Extension CRX Packaging
+## 2026-11-28 Chrome Extension Packaging
 
 ### Added
-- `task ext:crx` packs the bundled Chrome extension into `build/extension/`, reusing a stored key so the extension ID stays the same across builds
+- `task ext:zip` packages the extension as a ZIP with `manifest.json` at its root — the only form the Chrome Web Store accepts
+- `task ext:crx` packs a signed CRX3 into `build/extension/` for policy or self-hosted installs, reusing a stored key so the extension ID stays the same across builds
 - `task ext:check` validates the extension's manifest and script syntax
 
 ## 2026-11-28 Gamepad Buttons as Rebindable Shortcuts
