@@ -43,7 +43,8 @@ xcodebuild build -project MicSync.xcodeproj -scheme MicSync -configuration Relea
 
 The Chrome extension has its own tasks: `task ext:check` validates it, `task ext:zip`
 builds the ZIP the Chrome Web Store accepts, and `task ext:crx` a signed CRX for
-policy installs (see `micsync-chrome-extension/README.md`).
+policy installs (see `micsync-chrome-extension/README.md`). Its privacy policy —
+the URL the store listing requires — is [`PRIVACY.md`](PRIVACY.md).
 
 ## Release
 

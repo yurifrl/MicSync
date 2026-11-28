@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28 Chrome Web Store Listing
+
+### Added
+- `PRIVACY.md` states what the extension touches and what it never leaves the machine — the URL the store listing requires, linked from the README
+
 ## 2026-11-28 Chrome Extension Packaging
 
 ### Added
