@@ -1,0 +1,85 @@
+version: '3'
+
+# Repo task runner. It packages the bundled Chrome extension; the macOS app
+# still builds with xcodebuild (see README ▸ Build).
+#
+# Extension artifacts land in build/extension/, which is git-ignored. The
+# private key kept there is the extension's identity: every CRX packed with it
+# gets the same extension ID, so back it up before you publish.
+
+vars:
+  EXT_DIR: micsync-chrome-extension
+  OUT_DIR: build/extension
+  PKG: micsync-chrome-extension
+  CHROME: '{{.CHROME_BIN | default "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"}}'
+
+tasks:
+  default:
+    desc: List available tasks
+    cmds:
+      - task --list
+
+  ext:check:
+    desc: Validate the extension's manifest and script syntax
+    dir: '{{.EXT_DIR}}'
+    cmds:
+      - node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8'))" && echo "manifest OK"
+      - node --check background.js
+      - node --check shared.js
+      - node --check popup/popup.js
+      - node --check content/content.js
+
+  ext:crx:
+    desc: Pack a signed extension into build/extension/
+    silent: true
+    deps: [ext:check]
+    cmds:
+      - |
+        set -eu
+        stage="{{.OUT_DIR}}/stage/{{.PKG}}"
+        key="{{.OUT_DIR}}/{{.PKG}}.pem"
+        crx="{{.OUT_DIR}}/{{.PKG}}.crx"
+        chrome="{{.CHROME}}"
+
+        if [ ! -x "$chrome" ]; then
+          echo "Chrome not found: $chrome (override with CHROME_BIN)" >&2
+          exit 1
+        fi
+
+        # Pack a clean copy of runtime files only: local cruft and the dev
+        # README never ship, and editing docs can't change the CRX bytes.
+        rm -rf "{{.OUT_DIR}}/stage"
+        mkdir -p "{{.OUT_DIR}}/stage"
+        rsync -a --exclude '.DS_Store' --exclude 'README.md' "{{.EXT_DIR}}/" "$stage/"
+
+        # Pack through a throwaway profile: a Chrome that is already running
+        # takes the flags and just opens a window instead of packing.
+        profile=$(mktemp -d)
+        if [ -f "$key" ]; then
+          "$chrome" --pack-extension="$PWD/$stage" --pack-extension-key="$PWD/$key" \
+                    --user-data-dir="$profile" --no-first-run --no-default-browser-check \
+                    >/dev/null 2>&1 || true
+        else
+          "$chrome" --pack-extension="$PWD/$stage" \
+                    --user-data-dir="$profile" --no-first-run --no-default-browser-check \
+                    >/dev/null 2>&1 || true
+        fi
+        rm -rf "$profile"
+
+        if [ ! -f "$stage.crx" ]; then
+          echo "packing failed: Chrome wrote no $stage.crx" >&2
+          exit 1
+        fi
+        if [ -f "$stage.pem" ]; then
+          mv "$stage.pem" "$key"   # first run: Chrome just minted the identity
+        fi
+
+        mv "$stage.crx" "$crx"
+        rm -rf "{{.OUT_DIR}}/stage"
+
+        # Chrome derives the extension ID from the public key: sha256 of the DER
+        # public key, first 16 bytes, hex nibbles mapped onto a-p.
+        id=$(openssl rsa -in "$key" -pubout -outform DER 2>/dev/null |
+             shasum -a 256 | cut -c1-32 | tr '0-9a-f' 'a-p')
+        echo "crx   $crx ($(wc -c <"$crx" | tr -d ' ') bytes)"
+        echo "id    $id"

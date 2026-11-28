@@ -59,6 +59,24 @@ the isolated world.
 2. Start MicSync (it serves `ws://127.0.0.1:8895/ws`); the popup turns green
    when connected.
 
+## Package a CRX
+
+```sh
+task ext:crx          # from the repo root
+```
+
+Packs into `build/extension/` (git-ignored):
+
+| File | Role |
+|---|---|
+| `micsync-chrome-extension.crx` | CRX3 bundle, loadable by dragging onto `chrome://extensions` |
+| `micsync-chrome-extension.pem` | Private key that fixes the extension ID — keep it, never commit it |
+
+The first run mints the key; later runs reuse it, so the ID stays
+`cbpadnoidehdkdiceofjcnbmknimcpnf`. Delete the key and the next pack mints a new
+identity, which Chrome treats as a different extension. `task ext:check` validates
+the manifest and script syntax without packing.
+
 ## Notes
 
 - MV3 service workers sleep; every inbound WS frame (incl. pings every 20 s while

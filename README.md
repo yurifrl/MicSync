@@ -41,6 +41,9 @@ xcodegen generate
 xcodebuild build -project MicSync.xcodeproj -scheme MicSync -configuration Release
 ```
 
+The Chrome extension has its own tasks: `task ext:check` validates it, `task ext:crx`
+packs it into `build/extension/` (see `micsync-chrome-extension/README.md`).
+
 ## Release
 
 Push a `v*` tag — GitHub Actions builds, Developer-ID-signs, notarizes, staples, wraps a DMG, and publishes the release. Configure repo **variable** `DEVELOPER_ID_APPLICATION` and **secrets** `MACOS_SIGNING_P12_BASE64`, `MACOS_SIGNING_P12_PASSWORD`, `ASC_API_KEY_P8_BASE64`, `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`.
