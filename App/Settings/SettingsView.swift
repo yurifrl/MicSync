@@ -6,6 +6,7 @@ import SwiftUI
 // code; the recorder is KeyboardShortcuts' standard capture control.
 struct SettingsView: View {
     @ObservedObject var viewModel: SettingsViewModel
+    @ObservedObject private var gamepad = GamePadMonitor.shared
 
     var body: some View {
         Form {
@@ -20,10 +21,11 @@ struct SettingsView: View {
             }
 
             Section("Shortcuts") {
-                shortcutRow("Toggle Mic", name: .toggleMic)
-                shortcutRow("Mute", name: .muteMic)
-                shortcutRow("Unmute", name: .unmuteMic)
-                shortcutRow("Push to Talk", name: .pushToTalk)
+                shortcutRow("Toggle Mic", name: .toggleMic, pad: "toggle")
+                shortcutRow("Mute", name: .muteMic, pad: "mute")
+                shortcutRow("Unmute", name: .unmuteMic, pad: "unmute")
+                shortcutRow("Push to Talk", name: .pushToTalk, pad: "ptt")
+                gamepadStatus
             }
 
             Section("Remote Control") {
@@ -84,11 +86,130 @@ struct SettingsView: View {
         .padding(.vertical, 2)
     }
 
-    private func shortcutRow(_ label: String, name: KeyboardShortcuts.Name) -> some View {
+    private func shortcutRow(
+        _ label: String,
+        name: KeyboardShortcuts.Name,
+        pad action: String
+    ) -> some View {
         HStack {
             Text(label)
             Spacer()
-            KeyboardShortcuts.Recorder(for: name)
+            InputRecorder(viewModel: viewModel, name: name, action: action)
+        }
+    }
+
+    // One recorder per action: click it, then press a keyboard shortcut or a
+    // pad button — whichever arrives first gets recorded. The row holds one
+    // of each (shown side by side), so recording a key leaves the pad button
+    // alone and vice versa; ✕ clears both.
+    private struct InputRecorder: View {
+        @ObservedObject var viewModel: SettingsViewModel
+        let name: KeyboardShortcuts.Name
+        let action: String
+
+        @State private var keyMonitor: Any?
+        @State private var hotkeysWereEnabled = true
+
+        private var recording: Bool { viewModel.recordingAction == action }
+        private var shortcut: KeyboardShortcuts.Shortcut? { KeyboardShortcuts.getShortcut(for: name) }
+        private var padLabel: String? { GamePadMonitor.label(for: action) }
+        private var bound: Bool { shortcut != nil || padLabel != nil }
+
+        var body: some View {
+            HStack(spacing: 6) {
+                Button(action: toggle) {
+                    Text(title)
+                        .font(.callout)
+                        .lineLimit(1)
+                        .frame(minWidth: 108)
+                        .padding(.vertical, 5)
+                        .padding(.horizontal, 10)
+                }
+                .buttonStyle(.bordered)
+                .tint(recording ? .accentColor : nil)
+                .help("Click, then press a keyboard shortcut or a gamepad button")
+
+                if bound && !recording {
+                    Button(action: clear) {
+                        Image(systemName: "xmark.circle.fill")
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(.secondary)
+                    .help("Clear this action's shortcuts (key and pad)")
+                }
+            }
+            .onChange(of: recording) { now in
+                if now { begin() } else { end() }
+            }
+            .onDisappear { if recording { viewModel.recordingAction = nil } }
+        }
+
+        private var title: String {
+            if recording { return "Press key or pad…" }
+            let parts = [shortcut?.description, padLabel].compactMap { $0 }
+            return parts.isEmpty ? "Record" : parts.joined(separator: "  ·  ")
+        }
+
+        private func toggle() {
+            viewModel.recordingAction = recording ? nil : action
+        }
+
+        private func clear() {
+            KeyboardShortcuts.setShortcut(nil, for: name)
+            GamePadMonitor.bind(nil, for: action)
+        }
+
+        // Both sources listen at once; the first input wins and ends the
+        // session, which is what retires the other listener.
+        private func begin() {
+            hotkeysWereEnabled = KeyboardShortcuts.isEnabled
+            KeyboardShortcuts.isEnabled = false
+            GamePadMonitor.shared.beginCapture(action)
+            GamePadMonitor.shared.onCapture = { capturedAction, _ in
+                guard capturedAction == action else { return }
+                viewModel.recordingAction = nil
+            }
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown]) { event in
+                guard viewModel.recordingAction == action else { return event }
+                if event.keyCode == 53 { // Escape cancels.
+                    viewModel.recordingAction = nil
+                    return nil
+                }
+                guard let captured = KeyboardShortcuts.Shortcut(event: event) else { return nil }
+                KeyboardShortcuts.setShortcut(captured, for: name)
+                viewModel.recordingAction = nil
+                return nil
+            }
+        }
+
+        private func end() {
+            if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+            keyMonitor = nil
+            // Only the owner tears down the pad session — another recorder
+            // may have armed it during this same update.
+            if GamePadMonitor.shared.capturingAction == action {
+                GamePadMonitor.shared.cancelCapture()
+                GamePadMonitor.shared.onCapture = nil
+            }
+            // Same for hotkeys: resume only once nobody is recording.
+            if viewModel.recordingAction == nil {
+                KeyboardShortcuts.isEnabled = hotkeysWereEnabled
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var gamepadStatus: some View {
+        if let name = gamepad.connectedName {
+            Text("Gamepad: \(name). Click a recorder and press a key or a gamepad button.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .padding(.vertical, 2)
+        } else {
+            Text("No gamepad connected — keyboard shortcuts still record.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .padding(.vertical, 2)
         }
     }
 

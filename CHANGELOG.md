@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-11-28 Chrome Extension CRX Packaging
+
+### Added
+- `task ext:crx` packs the bundled Chrome extension into `build/extension/`, reusing a stored key so the extension ID stays the same across builds
+- `task ext:check` validates the extension's manifest and script syntax
+
+## 2026-11-28 Gamepad Buttons as Rebindable Shortcuts
+
+### Added
+- Each action has one recorder in Settings → Shortcuts: click it and press a keyboard shortcut or a gamepad button; the row holds one of each side by side (`⌘4 · P5`), a second click cancels, and ✕ clears both
+- Settings reports the connected pad, so a controller in the wrong mode is visible instead of silently ignored
+
+### Fixed
+- Every button on the pad now works: macOS exposes a D-Input gamepad as a synthetic Xbox pad that forwards only three of its twenty buttons and drops B/X/Y and the rest, so presses are read from the pad's HID stream instead of `GCController`; buttons the app has no name for show as `P<usage>`
+- Gamepad input works while MicSync is not frontmost (macOS 11.3+ withholds controller input from background apps unless asked); a held push-to-talk button no longer leaves the mic live when the pad disconnects
+- Two connected pads no longer fight over a stale single-pad state; each button press reaches the engine exactly once
+
 ## 2026-10-26 Pairing URL Copy Button and LAN Hostname Fix
 
 ### Fixed

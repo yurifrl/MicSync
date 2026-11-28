@@ -12,7 +12,7 @@ Menu-bar app that keeps your microphone state in sync across **Google Meet (Chro
 - **Sync engine** — holds ONE desired state and enforces it on every live session; if an app drifts (self-mute, page reload), the next tick corrects it.
 - **Push-to-talk** — hold shortcut/gamepad button to go live; release always ends muted.
 - **HUD popup** — brief Hammerspoon-style overlay on every state change (optional).
-- **Gamepad support** — 8BitDo pads etc. drive the same actions directly (GameController.framework); defaults: A=toggle, B=push-to-talk (hold), X=mute, Y=unmute, select=switch target. Rebindable via `defaults write com.yurifrl.micsync pad.<button> <action>` with action ∈ toggle|mute|unmute|ptt|switch.
+- **Gamepad support** — 8BitDo pads etc. drive the same actions directly, read straight from the pad's HID stream (`IOHIDManager`) rather than through `GCController`: macOS maps a D-Input gamepad onto a synthetic Xbox profile that forwards only three of this pad's twenty buttons, so the whole pad is read instead. Each action takes one pad button, set in the same Settings → Shortcuts box as its keyboard shortcut (click the box, then press a key or a pad button — the row shows both, `⌘4 · P5`, and ✕ clears them). Defaults: A=toggle, B=push-to-talk (hold), X=mute, Y=unmute; buttons the app has no name for show as `P<usage>`. Only buttons and the d-pad are shortcuts — sticks and analog triggers are not. Works while another app is frontmost — no need to raise MicSync.
 
 ## Shortcuts
 

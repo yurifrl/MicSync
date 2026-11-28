@@ -14,6 +14,11 @@ final class SettingsViewModel: ObservableObject {
     @Published var remoteEnabled: Bool
     @Published var remoteToken: String
 
+    // The action whose Settings recorder is armed. Shared so only one
+    // recorder listens at a time — key capture and pad capture both hang
+    // off it. Never persisted.
+    @Published var recordingAction: String?
+
     private var cancellables: Set<AnyCancellable> = []
 
     init() {
