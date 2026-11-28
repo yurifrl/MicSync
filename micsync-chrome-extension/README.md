@@ -82,6 +82,17 @@ The ZIP has `manifest.json` at its root, which the store requires. The first
 identity, which Chrome treats as a different extension. `task ext:check` validates
 the manifest and script syntax without packing anything.
 
+## Store listing
+
+The listing's privacy policy URL must be the **raw** file — the store's
+"Privacy policy link is not reachable" check rejects every
+`github.com/<owner>/<repo>/blob/...` URL even though it returns 200, and accepts
+the same file served raw:
+
+```
+https://raw.githubusercontent.com/yurifrl/MicSync/main/PRIVACY.md
+```
+
 ## Notes
 
 - MV3 service workers sleep; every inbound WS frame (incl. pings every 20 s while

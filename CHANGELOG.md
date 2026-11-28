@@ -4,6 +4,7 @@
 
 ### Added
 - `PRIVACY.md` states what the extension touches and what it never leaves the machine — the URL the store listing requires, linked from the README
+- The store accepts only the raw file for that URL: its link check rejects `github.com/…/blob/…` pages, so the listing and docs point at `raw.githubusercontent.com`
 
 ## 2026-11-28 Chrome Extension Packaging
 
