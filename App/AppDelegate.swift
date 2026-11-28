@@ -126,16 +126,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let viewModel = SettingsViewModel()
         settingsViewModel = viewModel
 
+        // Fit the window to the form instead of a fixed frame: a hardcoded
+        // height clipped whichever sections fell below the fold, and the
+        // window could not be resized to reach them.
+        let hosting = NSHostingView(rootView: SettingsView(viewModel: viewModel))
+        let fitting = hosting.fittingSize
+        let maxHeight = (NSScreen.main?.visibleFrame.height ?? 900) - 120
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 440, height: 560),
-            styleMask: [.titled, .closable, .miniaturizable],
+            contentRect: NSRect(x: 0, y: 0,
+                                width: max(440, fitting.width),
+                                height: min(fitting.height, maxHeight)),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         window.title = "MicSync Settings"
+        window.contentMinSize = NSSize(width: 440, height: 320)
         // Keep the window (and its view model) alive across close/reopen.
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: SettingsView(viewModel: viewModel))
+        window.contentView = hosting
         window.center()
         settingsWindow = window
         window.makeKeyAndOrderFront(nil)

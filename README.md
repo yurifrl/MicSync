@@ -7,7 +7,7 @@ Menu-bar app that keeps your microphone state in sync across **Google Meet (Chro
 ## What it does
 
 - **Session detection** — event-driven, zero polling between triggers:
-  - **Google Meet** — via the bundled Chrome extension (`micsync-chrome-extension/`); it connects to the app's local WebSocket server (`ws://127.0.0.1:8895/ws`) and drives the Meet tab directly. Load it once from `chrome://extensions` → *Load unpacked*.
+  - **Google Meet** — via the MicSync Bridge extension (`micsync-chrome-extension/`); it connects to the app's local WebSocket server (`ws://127.0.0.1:8895/ws`) and drives the Meet tab directly. Install it once in Chrome — see [Chrome extension](#chrome-extension).
   - **Slack** — live huddle in the desktop app; reads/presses the mic button through the Accessibility tree.
 - **Sync engine** — holds ONE desired state and enforces it on every live session; if an app drifts (self-mute, page reload), the next tick corrects it.
 - **Push-to-talk** — hold shortcut/gamepad button to go live; release always ends muted.
@@ -28,11 +28,25 @@ Enable Settings → *Remote control* to open a token-gated listener on `0.0.0.0:
 - `WS /ws?token=…` pushes the `/status` frame on connect and after every engine change (no polling).
 - Pair once from the phone (QR or paste the URL); the token persists in `defaults` (`remoteEnabled`, `remoteToken`) until regenerated in Settings.
 
+## Chrome extension
+
+The Meet half needs the **MicSync Bridge** extension installed once in Chrome.
+Settings ▸ *Chrome Extension* has both install buttons.
+
+| Route | How |
+|---|---|
+| Chrome Web Store | <https://chromewebstore.google.com/detail/pfecpbaocofllejacmafjojleinmbmad> — the item is submitted, so this ID is final, but the page 404s until Google's review passes |
+| GitHub ZIP | `micsync-chrome-extension-<version>.zip` from an [`extension-v*` release](https://github.com/yurifrl/MicSync/releases?q=extension-v&expanded=true) — unzip, then `chrome://extensions` ▸ Developer mode ▸ **Load unpacked** |
+| From source | *Load unpacked* → `micsync-chrome-extension/` in this repo; what development uses |
+
+The extension talks to `ws://127.0.0.1:8895/ws` and nothing else, and reconnects
+on its own after a Chrome restart. Its privacy policy is [`PRIVACY.md`](PRIVACY.md).
+
 ## Requirements
 
 - macOS 13+
 - Accessibility permission (Slack huddle control)
-- The bundled Chrome extension loaded once (Chrome ▸ `chrome://extensions` ▸ Developer mode ▸ *Load unpacked* ▸ select `micsync-chrome-extension/`)
+- The MicSync Bridge extension installed once in Chrome — store, GitHub ZIP, or *Load unpacked* ([details](#chrome-extension))
 
 ## Build
 

@@ -249,7 +249,7 @@ final class MeetBridge: SessionAdapter {
         setupIssuePosted = true
         postSetupIssue(
             title: "MicSync extension required",
-            message: "Load the MicSync Bridge extension in Chrome (chrome://extensions ▸ Load unpacked ▸ micsync-chrome-extension)"
+            message: "Install the MicSync Bridge extension in Chrome — Settings ▸ Chrome Extension"
         )
     }
 

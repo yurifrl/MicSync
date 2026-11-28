@@ -28,6 +28,10 @@ struct SettingsView: View {
                 gamepadStatus
             }
 
+            Section("Chrome Extension") {
+                extensionRow
+            }
+
             Section("Remote Control") {
                 Toggle("Allow remote control over LAN", isOn: $viewModel.remoteEnabled)
                 if viewModel.remoteEnabled {
@@ -211,6 +215,38 @@ struct SettingsView: View {
                 .foregroundColor(.secondary)
                 .padding(.vertical, 2)
         }
+    }
+
+    // Install path for the Meet bridge. The store listing is the one-click
+    // route; the repo's extension-v* releases carry the same ZIP for an
+    // unpacked install, and work while the listing is still under review.
+    //
+    // The store item ID is fixed at first upload, so this URL is final even
+    // while the page 404s. The releases query filters to extension-v* tags,
+    // so it never lists app downloads.
+    private static let storeURL = URL(
+        string: "https://chromewebstore.google.com/detail/pfecpbaocofllejacmafjojleinmbmad"
+    )!
+    private static let releasesURL = URL(
+        string: "https://github.com/yurifrl/MicSync/releases?q=extension-v&expanded=true"
+    )!
+
+    private var extensionRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("MicSync Bridge")
+                Spacer()
+                Button("Install from Chrome Web Store") {
+                    NSWorkspace.shared.open(Self.storeURL)
+                }
+            }
+            Text("Lets this app drive Google Meet. Install it once in Chrome; it connects on its own.")
+                .font(.caption)
+                .foregroundColor(.secondary)
+            Link("Or install the ZIP from GitHub", destination: Self.releasesURL)
+                .font(.caption)
+        }
+        .padding(.vertical, 2)
     }
 
     // Pairing QR via CoreImage's CIQRCodeGenerator — no dependencies.

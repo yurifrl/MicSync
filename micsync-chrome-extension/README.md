@@ -53,6 +53,19 @@ Buttons are matched by visible label / aria-label against locale-tolerant regexe
 (`get-status`); the page itself is never modified — the content script runs in
 the isolated world.
 
+## Install
+
+The store item is submitted but still under review, so the link below is a
+placeholder (the ID is final):
+
+<https://chromewebstore.google.com/detail/pfecpbaocofllejacmafjojleinmbmad>
+
+Until it is live — or instead of it — take
+`micsync-chrome-extension-<version>.zip` from an
+[`extension-v*` release](https://github.com/yurifrl/MicSync/releases?q=extension-v&expanded=true),
+unzip it, and *Load unpacked* that folder (see below). The app's
+Settings ▸ *Chrome Extension* offers both routes.
+
 ## Load for development
 
 1. `chrome://extensions` → Developer mode → **Load unpacked** → select this folder.

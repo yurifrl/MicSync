@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 Chrome Extension Install Path
+
+### Added
+- Settings ▸ *Chrome Extension* installs the bridge: one button opens the store listing, one link downloads the ZIP from the repo's `extension-v*` releases
+- The "extension required" HUD hint points at that section instead of a `chrome://extensions` recipe
+
 ## 2026-11-28 Chrome Web Store Listing
 
 ### Added
