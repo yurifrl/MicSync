@@ -67,7 +67,8 @@ task ext:crx          # signed CRX3, for enterprise policy or self-hosted instal
 ```
 
 Both pack the same staged copy of runtime files (`ext:check` runs first) into
-`build/extension/`, which is git-ignored:
+`build/extension/`, which is git-ignored: GitHub Actions runs this same
+`task ext:zip` for `extension-v*` tags, so the release asset is this artifact.
 
 | File | Role |
 |---|---|

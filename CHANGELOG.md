@@ -7,6 +7,9 @@
 - `task ext:crx` packs a signed CRX3 into `build/extension/` for policy or self-hosted installs, reusing a stored key so the extension ID stays the same across builds
 - `task ext:check` validates the extension's manifest and script syntax
 
+### Fixed
+- The extension release workflow now packages with `task ext:zip` instead of its own `zip` call, whose ZIP nested every file under a folder — the Chrome Web Store rejects an archive without `manifest.json` at its root
+
 ## 2026-11-28 Gamepad Buttons as Rebindable Shortcuts
 
 ### Added

@@ -1,13 +1,19 @@
 name: Extension Release
 
 # Tag-closed releases for the Chrome extension: push an `extension-v*` tag
-# (e.g. extension-v0.2.0) and this workflow validates the extension, zips it,
-# and publishes a GitHub Release with the zip and its SHA-256 checksums.
-# The tag version must equal manifest.json's version — a mismatch fails the
-# gate and leaves the tag without a release.
+# (e.g. extension-v0.2.0) and this workflow packages the extension and
+# publishes a GitHub Release with the ZIP and its SHA-256 checksums, ready to
+# upload at chrome.google.com/webstore/devconsole. The tag version must equal
+# manifest.json's version — a mismatch fails the gate and leaves the tag
+# without a release.
 #
-# workflow_dispatch runs are validation runs only: they exercise the checks
-# and fail fast before packaging (no release is created).
+# Packaging runs `task ext:zip`, the same task used locally: it validates the
+# manifest and scripts, stages runtime files only, and builds the ZIP with
+# manifest.json at its root — the layout the Web Store requires (a folder in
+# the archive is rejected).
+#
+# workflow_dispatch runs are validation runs only: they exercise checks and
+# packaging, and create no release.
 
 on:
   push:
@@ -39,26 +45,19 @@ jobs:
             exit 1
           fi
 
-      - name: Validate extension
-        run: |
-          cd micsync-chrome-extension
-          node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))" \
-            || { echo "::error::manifest.json is not valid JSON"; exit 1; }
-          for f in background.js shared.js popup/popup.js content/content.js; do
-            node --check "$f" || { echo "::error::syntax error in $f"; exit 1; }
-          done
-          echo "extension OK"
+      - name: Set up Task
+        uses: arduino/setup-task@v2
+        with:
+          version: 3.x
+          repo-token: ${{ github.token }}
 
       - name: Package
         run: |
+          task ext:zip
           VERSION=$(node -p "require('./micsync-chrome-extension/manifest.json').version")
-          ZIP="micsync-chrome-extension-$VERSION.zip"
-          # Zip with the folder at the root: unzipping yields
-          # micsync-chrome-extension/, ready for "Load unpacked".
-          zip -r "$ZIP" micsync-chrome-extension -x '*/.*'
-          shasum -a 256 "$ZIP" > SHA256SUMS
+          cd build/extension
+          sha256sum "micsync-chrome-extension-$VERSION.zip" > SHA256SUMS
           cat SHA256SUMS
-          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
@@ -71,4 +70,5 @@ jobs:
             --verify-tag \
             --generate-notes \
             --title "Chrome extension $VERSION" \
-            "micsync-chrome-extension-$VERSION.zip" SHA256SUMS
+            "build/extension/micsync-chrome-extension-$VERSION.zip" \
+            "build/extension/SHA256SUMS"
